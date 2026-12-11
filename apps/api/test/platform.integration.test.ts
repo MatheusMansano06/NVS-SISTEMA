@@ -111,12 +111,24 @@ describe.skipIf(!TEST_DB)('Painel Master (dono do NVS Tech)', () => {
     expect((await call('POST', `/notices/${novidade.id}/dismiss`, undefined, tenant)).statusCode).toBe(204);
     expect((await call('GET', '/notices', undefined, tenant)).json().some((n: { title: string }) => n.title === 'Novidade')).toBe(false);
 
-    // redefinir senha: senha provisória de 8 números entra e pede para trocar
+    // redefinir senha: volta para a senha padrão, que entra e obriga a trocar
     const reset = (await call('POST', `/admin/tenants/${tenantId}/users/${detail.people[0].id}/reset-password`)).json();
-    expect(reset.temporaryPassword).toMatch(/^\d{8}$/);
+    expect(reset.temporaryPassword).toBe('Nvstech@');
     const relog = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: reset.temporaryPassword } });
     expect(relog.statusCode).toBe(200);
     expect(relog.json().mustChangePassword).toBe(true);
+    // só a senha exata: sem a pontuação não entra
+    expect((await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Nvstech' } })).statusCode).toBe(401);
+    // a troca obrigatória aceita a senha padrão como "senha atual"
+    const relogCookies = Object.fromEntries(relog.cookies.map((c: { name: string; value: string }) => [c.name, c.value]));
+    const changed = await app.inject({
+      method: 'POST', url: '/api/v1/auth/change-password', cookies: relogCookies,
+      payload: { currentPassword: 'Nvstech@', newPassword: 'NovaSenha2026' },
+    });
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json().mustChangePassword).toBe(false);
+    const reset2 = (await call('POST', `/admin/tenants/${tenantId}/users/${detail.people[0].id}/reset-password`)).json();
+    expect(reset2.temporaryPassword).toBe('Nvstech@');
 
     // suspender corta o acesso na hora (sessão aberta e login); reativar devolve
     expect((await call('POST', `/admin/tenants/${tenantId}/status`, { status: 'suspended' })).statusCode).toBe(204);

@@ -1,6 +1,21 @@
 import { z } from 'zod';
 import { DEFAULT_TENANT_FEATURES, TENANT_FEATURES } from './schemas.js';
 
+/** Senha padrão dada pelo Master quando o cliente esquece a dele. O login obriga a trocar em seguida. */
+export const DEFAULT_RESET_PASSWORD = 'Nvstech@';
+
+/** Texto pronto para colar no WhatsApp do cliente após redefinir a senha. */
+export function resetPasswordMessage(email: string, password: string = DEFAULT_RESET_PASSWORD): string {
+  return [
+    'Olá! Sua senha do NVS Tech foi redefinida.',
+    '',
+    `E-mail: ${email}`,
+    `Senha: ${password}`,
+    '',
+    'Ao entrar, o sistema vai pedir para você criar uma senha nova (mínimo de 10 caracteres, com letras e números).',
+  ].join('\n');
+}
+
 /** Painel Master (dono do NVS Tech): empresas, mensalidades, cupons, planos, comunicados e administradores. */
 
 export const adminLoginSchema = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(200) });

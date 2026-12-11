@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { TENANT_FEATURE_LABELS, type PlanDto, type SubscriptionStatus, type TenantDetailDto, type TenantFeature, type TenantRowDto } from '@nvs/shared';
+import { TENANT_FEATURE_LABELS, resetPasswordMessage, type PlanDto, type SubscriptionStatus, type TenantDetailDto, type TenantFeature, type TenantRowDto } from '@nvs/shared';
 import { int, money } from '../../shared/format';
 import { ApiError } from '../../shared/http';
 import { Button } from '../../shared/ui/Button';
@@ -58,6 +58,7 @@ export function TenantDetailView({ id, onBack }: { id: string; onBack: () => voi
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [reset, setReset] = useState<{ email: string; temporaryPassword: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [editSub, setEditSub] = useState(false);
   const load = () => masterApi.tenant(id).then(setT).catch((e) => setError(errMsg(e)));
   useEffect(() => void load(), [id]); // recarrega ao trocar de empresa
@@ -98,8 +99,14 @@ export function TenantDetailView({ id, onBack }: { id: string; onBack: () => voi
     }
   }
 
+  async function copyMessage(r: { email: string; temporaryPassword: string }) {
+    await navigator.clipboard?.writeText(resetPasswordMessage(r.email, r.temporaryPassword));
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  }
+
   async function resetPassword(userId: string, name: string) {
-    if (!window.confirm(`Gerar uma senha provisória para ${name}? A senha atual deixa de funcionar.`)) return;
+    if (!window.confirm(`Redefinir a senha de ${name} para a senha padrão? A senha atual deixa de funcionar.`)) return;
     try {
       setReset(await masterApi.resetPassword(id, userId));
       void load();
@@ -171,7 +178,7 @@ export function TenantDetailView({ id, onBack }: { id: string; onBack: () => voi
                 <td>{p.email}</td>
                 <td>{p.role === 'owner' ? 'Dono' : p.role === 'admin' ? 'Administrador' : p.role === 'member' ? 'Membro' : 'Leitura'}</td>
                 <td>{!p.isActive ? 'Desativado' : p.mustChangePassword ? 'Precisa trocar a senha' : 'Ativo'}</td>
-                <td className="ms-right"><button type="button" className="act" onClick={() => void resetPassword(p.id, p.name)}>Redefinir senha</button></td>
+                <td className="ms-right"><button type="button" className="act" onClick={() => void resetPassword(p.id, p.name)}>Redefinir senha padrão</button></td>
               </tr>
             ))}
           </tbody>
@@ -183,15 +190,14 @@ export function TenantDetailView({ id, onBack }: { id: string; onBack: () => voi
         <InvoiceTable rows={t.invoices} onChanged={() => void load()} hideTenant />
       </section>
 
-      <Modal open={reset !== null} onClose={() => setReset(null)} label="Senha provisória">
+      <Modal open={reset !== null} onClose={() => setReset(null)} label="Senha redefinida">
         {reset && (
           <div className="full-modal">
-            <h2>Senha provisória gerada</h2>
-            <p>Passe para <b>{reset.email}</b>. Ao entrar com ela, o sistema pede para criar uma senha nova.</p>
-            <p className="ms-temp" data-autofocus tabIndex={0}>{reset.temporaryPassword}</p>
-            <p className="ms-sub">Ela aparece só agora. Se perder, gere outra.</p>
+            <h2>Senha redefinida</h2>
+            <p>Copie a mensagem e cole no WhatsApp do cliente. Ao entrar, o sistema obriga a criar uma senha nova.</p>
+            <pre className="ms-msg" data-autofocus tabIndex={0}>{resetPasswordMessage(reset.email, reset.temporaryPassword)}</pre>
             <div className="full-modal-acts">
-              <button type="button" className="act" onClick={() => void navigator.clipboard?.writeText(reset.temporaryPassword)}>Copiar</button>
+              <button type="button" className="act" onClick={() => void copyMessage(reset)}>{copied ? 'Copiado ✓' : 'Copiar mensagem'}</button>
               <button type="button" className="full-dark-btn" onClick={() => setReset(null)}>Pronto</button>
             </div>
           </div>

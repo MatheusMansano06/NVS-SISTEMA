@@ -3,13 +3,17 @@ import { FluidBackground } from '../../shared/ui/FluidBackground';
 import { LoginForm } from './forms/LoginForm';
 import { RegisterForm } from './forms/RegisterForm';
 import { ForgotForm } from './forms/ForgotForm';
+import { ChangePasswordForm } from './forms/ChangePasswordForm';
+import { useAuth } from './AuthContext';
 import { usePointerGlow } from '../../shared/ui/usePointerGlow';
 import { navigate } from '../../app/router';
 import './auth.css';
 
 type View = 'login' | 'register' | 'forgot';
 
-export function AuthPage() {
+/** `mustChange`: entrou com senha provisória; só libera o sistema depois de criar uma senha nova. */
+export function AuthPage({ mustChange = false }: { mustChange?: boolean }) {
+  const { logout } = useAuth();
   const [view, setView] = useState<View>('login');
   const [notice, setNotice] = useState('');
   const [email, setEmail] = useState('');
@@ -35,6 +39,12 @@ export function AuthPage() {
       </section>
 
       <main className="auth-panel" data-glow>
+        {mustChange ? (
+          <div className="auth-view">
+            <ChangePasswordForm required />
+            <button type="button" className="link" onClick={() => void logout()}>Sair</button>
+          </div>
+        ) : (
         <div key={view} className="auth-view">
           {view === 'login' && (
             <LoginForm
@@ -58,6 +68,7 @@ export function AuthPage() {
           )}
           {view === 'forgot' && <ForgotForm initialEmail={email} onBack={() => go('login')} />}
         </div>
+        )}
       </main>
     </div>
   );

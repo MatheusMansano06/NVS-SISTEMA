@@ -1,5 +1,4 @@
-import { randomInt } from 'node:crypto';
-import { DEFAULT_TENANT_FEATURES } from '@nvs/shared';
+import { DEFAULT_RESET_PASSWORD, DEFAULT_TENANT_FEATURES } from '@nvs/shared';
 import type {
   AdminDto,
   AnnouncementDto,
@@ -243,9 +242,9 @@ export class PlatformService {
     await this.audit(by, 'tenant.features_reset', id);
   }
 
-  /** Senha provisória de 8 números: a pessoa entra com ela e o sistema obriga a criar uma nova. */
+  /** Volta para a senha padrão (Nvstech@): a pessoa entra com ela e o sistema obriga a criar uma nova. */
   async resetPassword(by: string, tenantId: string, userId: string): Promise<{ email: string; temporaryPassword: string }> {
-    const temp = String(randomInt(10_000_000, 99_999_999));
+    const temp = DEFAULT_RESET_PASSWORD;
     const hash = await hashPassword(temp);
     const email = await this.db.withTenant(tenantId, async (db) => {
       const { rows } = await db.query<{ email: string }>(

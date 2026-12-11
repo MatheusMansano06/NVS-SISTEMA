@@ -95,8 +95,7 @@ export class IdentityService {
         : null;
 
     // Senha provisória = CNPJ: aceita digitado com pontuação.
-    const attempt = found?.mustChangePassword ? onlyDigits(input.password) : input.password;
-    const ok = await verifyPassword(attempt, found?.passwordHash ?? DUMMY_HASH);
+    const ok = found ? await matchesPassword(found, input.password) : await verifyPassword(input.password, DUMMY_HASH);
     if (!tenant || !found || !ok || !found.isActive) throw new UnauthorizedError('E-mail ou senha incorretos');
     return { tenant, user: publicUser(found) };
   }
@@ -113,8 +112,7 @@ export class IdentityService {
     return this.db.withTenant(tenantId, async (db) => {
       const user = await this.users.findById(db, userId);
       if (!user) throw new NotFoundError('Usuário não encontrado');
-      const current = user.mustChangePassword ? onlyDigits(input.currentPassword) : input.currentPassword;
-      if (!(await verifyPassword(current, user.passwordHash))) {
+      if (!(await matchesPassword(user, input.currentPassword))) {
         throw new ValidationError('Senha atual incorreta', {
           fieldErrors: { currentPassword: ['Senha atual incorreta'] },
         });
@@ -137,8 +135,7 @@ export class IdentityService {
     const user = await this.db.withTenant(tenantId, (db) => this.users.findById(db, userId));
     if (!user) throw new NotFoundError('Usuário não encontrado');
     if (user.role !== 'owner') throw new ForbiddenError('Somente o dono pode excluir a empresa');
-    const attempt = user.mustChangePassword ? onlyDigits(input.password) : input.password;
-    if (!(await verifyPassword(attempt, user.passwordHash))) {
+    if (!(await matchesPassword(user, input.password))) {
       throw new ValidationError('Senha incorreta', { fieldErrors: { password: ['Senha incorreta'] } });
     }
     const { rows } = await this.db.query<{ cnpj: string | null }>('SELECT cnpj FROM tenants WHERE id = $1', [tenantId]);
@@ -153,8 +150,7 @@ export class IdentityService {
   async checkPassword(tenantId: string, userId: string, password: string): Promise<boolean> {
     const user = await this.db.withTenant(tenantId, (db) => this.users.findById(db, userId));
     if (!user || !user.isActive) return false;
-    const attempt = user.mustChangePassword ? onlyDigits(password) : password;
-    return verifyPassword(attempt, user.passwordHash);
+    return matchesPassword(user, password);
   }
 
   /** Solicitação de recuperação: resposta sempre neutra. O envio de e-mail será plugado via evento. */
@@ -198,4 +194,15 @@ export class IdentityService {
       throw err;
     }
   }
+}
+
+/**
+ * Confere a senha. Em troca obrigatória a senha provisória pode ser o CNPJ (aceito com pontuação)
+ * ou a senha padrão dada pelo Master (Nvstech@): tenta como foi digitada e, se não bater, só os números.
+ */
+async function matchesPassword(user: { mustChangePassword: boolean; passwordHash: string }, password: string): Promise<boolean> {
+  if (await verifyPassword(password, user.passwordHash)) return true;
+  if (!user.mustChangePassword) return false;
+  const digits = onlyDigits(password);
+  return digits !== password && digits.length > 0 && verifyPassword(digits, user.passwordHash);
 }

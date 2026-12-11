@@ -192,6 +192,7 @@ function Router() {
   const { session, loading } = useAuth();
   if (loading) return <Boot />;
   if (!session) return <AuthPage />;
+  if (session.mustChangePassword) return <AuthPage mustChange />;
   return <TeamGate key={session.user.id} userName={session.user.name} />;
 }
 

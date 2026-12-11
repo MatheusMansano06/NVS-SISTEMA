@@ -82,6 +82,7 @@ button.ms-kpi:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--b
 .ms-form textarea { padding: 10px 14px; resize: vertical; }
 .ms-form input:focus, .ms-form select:focus, .ms-form textarea:focus { outline: none; box-shadow: 0 0 0 2px var(--blue), 0 0 0 6px rgba(31,95,255,.12); }
 .ms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ms-msg { margin: 4px 0; padding: 14px 16px; border-radius: 14px; background: var(--gray-50, #f4f6fb); box-shadow: 0 0 0 1px var(--gray-100); font: inherit; font-size: .95rem; white-space: pre-wrap; user-select: all; }
 .ms-temp { margin: 4px 0; padding: 16px; border-radius: 18px; background: var(--navy-solid); color: #fff; font-size: 2rem; font-weight: 800; letter-spacing: .2em; text-align: center; user-select: all; }
 
 .ms-coupons { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
